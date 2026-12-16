@@ -56,14 +56,19 @@ if (!(Test-Path -LiteralPath $data)) {
     $adminPassword = New-DatabasePassword
     $appPassword = New-DatabasePassword
     $schema = Get-Content -LiteralPath (Join-Path $backend 'src\main\resources\schema.sql') -Raw -Encoding UTF8
+    $onboarding = Get-Content -LiteralPath (Join-Path $backend 'src\main\resources\onboarding.sql') -Raw -Encoding UTF8
     $demo = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'demo-user.sql') -Raw -Encoding UTF8
     @(
         "ALTER USER 'root'@'localhost' IDENTIFIED BY '$adminPassword';"
         # MySQL init-file requires one complete statement per line.
         ($schema -replace '\s+', ' ' -replace ';\s*', ";`n")
+        ($onboarding -replace '\s+', ' ' -replace ';\s*', ";`n")
         ($demo -replace '\s+', ' ')
         "CREATE USER IF NOT EXISTS 'planet_app'@'127.0.0.1' IDENTIFIED BY '$appPassword' REQUIRE SSL;"
         "GRANT SELECT, INSERT (username, email, password_hash) ON mbti.app_user TO 'planet_app'@'127.0.0.1';"
+        foreach ($table in 'user_profile','assessment_record','assessment_answer') {
+            "GRANT SELECT, INSERT, UPDATE ON mbti.$table TO 'planet_app'@'127.0.0.1';"
+        }
     ) | Set-Content -LiteralPath $bootstrap -Encoding ASCII
     '[client]', 'protocol=TCP', 'host=127.0.0.1', "port=$port", 'ssl-mode=REQUIRED', 'user=root', "password=$adminPassword" |
         Set-Content -LiteralPath $adminFile -Encoding ASCII

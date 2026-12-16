@@ -22,9 +22,16 @@ const home = useHome()
         <p class="hero-kicker"><HomeIcon name="sparkle"/> WELCOME BACK</p>
         <div class="hero-greeting">
           <h1 id="home-welcome">{{ home.greeting }}，<span :title="home.nickname">{{ home.nickname }}</span></h1>
-          <button class="type-choice" @click="home.open('profile')"><HomeIcon name="leaf"/>{{ home.data.type || '选择人格' }}<HomeIcon name="right"/></button>
+          <RouterLink v-if="home.account.role === 'USER'" class="type-choice"
+            :to="home.planet.current?.progressId && !home.planet.current.type ? '/assessment' : '/onboarding'">
+            <HomeIcon name="leaf"/>{{ home.planet.failed ? '重新读档' : home.planet.current?.type || home.planet.entryLabel }}<HomeIcon name="right"/>
+          </RouterLink>
+          <button v-else class="type-choice" @click="home.open('profile')"><HomeIcon name="leaf"/>{{ home.data.type || '选择人格' }}<HomeIcon name="right"/></button>
         </div>
-        <p class="hero-subtitle">今天想和谁聊聊？</p>
+        <p class="hero-subtitle" v-if="home.planet.current?.type && home.planet.current.progressStatus">
+          <RouterLink to="/assessment">{{ home.planet.entryLabel }} →</RouterLink>
+        </p>
+        <p v-else class="hero-subtitle">今天想和谁聊聊？</p>
         <button class="home-action" @click="home.open('ai')"><HomeIcon name="ai"/>继续与 AI 聊天<HomeIcon name="arrow"/></button>
       </div>
     </section>

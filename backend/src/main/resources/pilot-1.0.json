@@ -1,0 +1,328 @@
+{
+  "version": "pilot-1.0",
+  "ruleVersion": "score-1.0",
+  "presentationOrder": [
+    1,
+    9,
+    17,
+    25,
+    2,
+    10,
+    18,
+    26,
+    3,
+    11,
+    19,
+    27,
+    4,
+    12,
+    20,
+    28,
+    5,
+    13,
+    21,
+    29,
+    6,
+    14,
+    22,
+    30,
+    7,
+    15,
+    23,
+    31,
+    8,
+    16,
+    24,
+    32
+  ],
+  "questions": [
+    {
+      "questionNo": 1,
+      "axis": "EI",
+      "scenario": "辛苦一周后怎样放松",
+      "optionA": "约人一起聊聊",
+      "optionB": "留一段独处时间",
+      "aPole": "E",
+      "bPole": "I"
+    },
+    {
+      "questionNo": 2,
+      "axis": "EI",
+      "scenario": "整理一个新想法时",
+      "optionA": "先自己想清楚",
+      "optionB": "边交流边理清",
+      "aPole": "I",
+      "bPole": "E"
+    },
+    {
+      "questionNo": 3,
+      "axis": "EI",
+      "scenario": "遇到一件开心的事",
+      "optionA": "想马上和人分享",
+      "optionB": "想先自己回味",
+      "aPole": "E",
+      "bPole": "I"
+    },
+    {
+      "questionNo": 4,
+      "axis": "EI",
+      "scenario": "刚到陌生的活动现场",
+      "optionA": "先观察周围的人",
+      "optionB": "先认识几位新朋友",
+      "aPole": "I",
+      "bPole": "E"
+    },
+    {
+      "questionNo": 5,
+      "axis": "EI",
+      "scenario": "有半天自由时间",
+      "optionA": "和人一起做点事",
+      "optionB": "按自己的节奏独处",
+      "aPole": "E",
+      "bPole": "I"
+    },
+    {
+      "questionNo": 6,
+      "axis": "EI",
+      "scenario": "讨论一个开放问题",
+      "optionA": "先写下自己的思路",
+      "optionB": "听着大家的想法接话",
+      "aPole": "I",
+      "bPole": "E"
+    },
+    {
+      "questionNo": 7,
+      "axis": "EI",
+      "scenario": "想换换心情时",
+      "optionA": "去有互动的地方",
+      "optionB": "找安静的地方待会儿",
+      "aPole": "E",
+      "bPole": "I"
+    },
+    {
+      "questionNo": 8,
+      "axis": "EI",
+      "scenario": "参加感兴趣的聚会后",
+      "optionA": "想一个人慢慢放松",
+      "optionB": "还想接着和人聊天",
+      "aPole": "I",
+      "bPole": "E"
+    },
+    {
+      "questionNo": 9,
+      "axis": "SN",
+      "scenario": "初次学习一个工具",
+      "optionA": "从具体操作入手",
+      "optionB": "先理解背后的概念",
+      "aPole": "S",
+      "bPole": "N"
+    },
+    {
+      "questionNo": 10,
+      "axis": "SN",
+      "scenario": "向朋友讲述一部电影",
+      "optionA": "先说主题和寓意",
+      "optionB": "先说情节和场景",
+      "aPole": "N",
+      "bPole": "S"
+    },
+    {
+      "questionNo": 11,
+      "axis": "SN",
+      "scenario": "回忆一次旅行",
+      "optionA": "先想起沿途的细节",
+      "optionB": "先想起整体的印象",
+      "aPole": "S",
+      "bPole": "N"
+    },
+    {
+      "questionNo": 12,
+      "axis": "SN",
+      "scenario": "看到新的产品原型",
+      "optionA": "先想还能用在哪里",
+      "optionB": "先看现有功能怎么用",
+      "aPole": "N",
+      "bPole": "S"
+    },
+    {
+      "questionNo": 13,
+      "axis": "SN",
+      "scenario": "听朋友描述一件事",
+      "optionA": "关注经过和具体事实",
+      "optionB": "关注背后可能的关联",
+      "aPole": "S",
+      "bPole": "N"
+    },
+    {
+      "questionNo": 14,
+      "axis": "SN",
+      "scenario": "阅读一篇新文章",
+      "optionA": "先抓住作者的主张",
+      "optionB": "先看看举了哪些例子",
+      "aPole": "N",
+      "bPole": "S"
+    },
+    {
+      "questionNo": 15,
+      "axis": "SN",
+      "scenario": "说明一个陌生概念",
+      "optionA": "用亲历的事情举例",
+      "optionB": "用类比串起不同概念",
+      "aPole": "S",
+      "bPole": "N"
+    },
+    {
+      "questionNo": 16,
+      "axis": "SN",
+      "scenario": "逛完一个展览",
+      "optionA": "更常联想到其他议题",
+      "optionB": "更常记得展品的细部",
+      "aPole": "N",
+      "bPole": "S"
+    },
+    {
+      "questionNo": 17,
+      "axis": "TF",
+      "scenario": "团队需要分配任务",
+      "optionA": "先看能力与任务匹配",
+      "optionB": "先看成员的意愿",
+      "aPole": "T",
+      "bPole": "F"
+    },
+    {
+      "questionNo": 18,
+      "axis": "TF",
+      "scenario": "朋友想听你评价作品",
+      "optionA": "先了解他最在意什么",
+      "optionB": "先明确作品的评价标准",
+      "aPole": "F",
+      "bPole": "T"
+    },
+    {
+      "questionNo": 19,
+      "axis": "TF",
+      "scenario": "小组对方案有分歧",
+      "optionA": "先对照共同的目标",
+      "optionB": "先听每个人的顾虑",
+      "aPole": "T",
+      "bPole": "F"
+    },
+    {
+      "questionNo": 20,
+      "axis": "TF",
+      "scenario": "需要调整一项约定",
+      "optionA": "优先考虑个人处境",
+      "optionB": "优先考虑规则的一致性",
+      "aPole": "F",
+      "bPole": "T"
+    },
+    {
+      "questionNo": 21,
+      "axis": "TF",
+      "scenario": "选两份都合适的工作",
+      "optionA": "比较条件和长期收益",
+      "optionB": "比较认同感与归属感",
+      "aPole": "T",
+      "bPole": "F"
+    },
+    {
+      "questionNo": 22,
+      "axis": "TF",
+      "scenario": "讨论一次合作失误",
+      "optionA": "先看给彼此造成的影响",
+      "optionB": "先理清原因和责任",
+      "aPole": "F",
+      "bPole": "T"
+    },
+    {
+      "questionNo": 23,
+      "axis": "TF",
+      "scenario": "挑选团队合作方案",
+      "optionA": "优先看资源使用效率",
+      "optionB": "优先看成员能否认同",
+      "aPole": "T",
+      "bPole": "F"
+    },
+    {
+      "questionNo": 24,
+      "axis": "TF",
+      "scenario": "处理临时的特殊请求",
+      "optionA": "先理解对方的具体需要",
+      "optionB": "先看同类情况如何处理",
+      "aPole": "F",
+      "bPole": "T"
+    },
+    {
+      "questionNo": 25,
+      "axis": "JP",
+      "scenario": "安排周末短途旅行",
+      "optionA": "提前定好主要行程",
+      "optionB": "到当地再决定去哪",
+      "aPole": "J",
+      "bPole": "P"
+    },
+    {
+      "questionNo": 26,
+      "axis": "JP",
+      "scenario": "拿到可自由安排的任务",
+      "optionA": "先探索几种可能",
+      "optionB": "先确定完成步骤",
+      "aPole": "P",
+      "bPole": "J"
+    },
+    {
+      "questionNo": 27,
+      "axis": "JP",
+      "scenario": "一天有好几件事要办",
+      "optionA": "先列清单再逐项处理",
+      "optionB": "根据眼前的情况调整",
+      "aPole": "J",
+      "bPole": "P"
+    },
+    {
+      "questionNo": 28,
+      "axis": "JP",
+      "scenario": "有几种都合适的选择",
+      "optionA": "愿意再保留一阵选项",
+      "optionB": "愿意尽早确定一个",
+      "aPole": "P",
+      "bPole": "J"
+    },
+    {
+      "questionNo": 29,
+      "axis": "JP",
+      "scenario": "和朋友约一次聚餐",
+      "optionA": "早点定好时间地点",
+      "optionB": "临近时再商量细节",
+      "aPole": "J",
+      "bPole": "P"
+    },
+    {
+      "questionNo": 30,
+      "axis": "JP",
+      "scenario": "准备开始新的兴趣项目",
+      "optionA": "先试一试再决定方向",
+      "optionB": "先定一个阶段目标",
+      "aPole": "P",
+      "bPole": "J"
+    },
+    {
+      "questionNo": 31,
+      "axis": "JP",
+      "scenario": "有一段空闲的下午",
+      "optionA": "顺着事先的安排度过",
+      "optionB": "跟着当下的兴趣走",
+      "aPole": "J",
+      "bPole": "P"
+    },
+    {
+      "questionNo": 32,
+      "axis": "JP",
+      "scenario": "计划外出现新活动",
+      "optionA": "乐意随时改变原安排",
+      "optionB": "倾向维持原来的计划",
+      "aPole": "P",
+      "bPole": "J"
+    }
+  ]
+}

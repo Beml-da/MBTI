@@ -29,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:login;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa", "spring.datasource.password=",
-        "spring.sql.init.schema-locations=classpath:schema-h2.sql"
+        "spring.sql.init.schema-locations=classpath:schema-h2.sql,classpath:onboarding.sql"
 })
 class PersonalityPlanetApplicationTests {
     @LocalServerPort int port;
@@ -159,6 +159,118 @@ class PersonalityPlanetApplicationTests {
         assertThat(get("/api/admin/test").statusCode()).isEqualTo(200);
     }
 
+    private tools.jackson.databind.JsonNode payload(HttpResponse<String> response) throws Exception {
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+        return json.readTree(response.body()).path("data");
+    }
+
+    @Test
+    void skipAndManualChoicePersistAcrossSessions() throws Exception {
+        String me = "/api/users/me";
+        assertThat(get(me).statusCode()).isEqualTo(401);
+        insertUser("skip_user", "skip@example.com", AppUser.Role.USER);
+        login("skip_user", "test-password");
+        assertThat(payload(get(me)).path("state").asString()).isEqualTo("NEW");
+        payload(request(me + "/onboarding", "{\"revision\":0}"));
+        startClient();
+        login("skip_user", "test-password");
+        assertThat(payload(get(me)).path("state").asString()).isEqualTo("SKIPPED");
+        var manual = me + "/personality";
+        assertThat(request(manual, "{\"revision\":1,\"type\":\"XXXX\"}").statusCode()).isEqualTo(400);
+        payload(request(manual, "{\"revision\":1,\"type\":\"ENFP\"}"));
+        assertThat(request(manual, "{\"revision\":1,\"type\":\"INFP\"}").statusCode()).isEqualTo(409);
+        startClient();
+        login("skip_user", "test-password");
+        assertThat(get(me).body()).contains("ACTIVE", "ENFP", "MANUAL").doesNotContain("dimensions");
+        payload(request(manual + "/clear", "{\"revision\":2}"));
+        assertThat(get(me).body()).contains("SKIPPED").doesNotContain("ENFP", "MANUAL");
+        login("test_editor", "test-password");
+        assertThat(get(me).statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void pendingResultMayBeDeferredAndDeclinedWithoutCreatingAType() throws Exception {
+        insertUser("defer_user", "defer@example.com", AppUser.Role.USER);
+        login("defer_user", "test-password");
+        String me = "/api/users/me";
+        var draft = payload(request("/api/assessments", "{}"));
+        String path = "/api/assessments/" + draft.path("id").asLong();
+        for (int number = 1; number <= 32; number++) {
+            payload(request(path + "/answers", "{\"questionNo\":%d,\"optionNo\":3}".formatted(number)));
+        }
+        var result = payload(request(path + "/submit", "{}"));
+        assertThat(result.path("profile").path("state").asString()).isEqualTo("PENDING");
+        payload(request(me + "/onboarding", "{\"revision\":2}"));
+        startClient();
+        login("defer_user", "test-password");
+        assertThat(get(me).body()).contains("SKIPPED", "PENDING");
+        var resumed = payload(request("/api/assessments", "{}"));
+        assertThat(resumed.path("id")).isEqualTo(draft.path("id"));
+        assertThat(resumed.path("profile").path("state").asString()).isEqualTo("PENDING");
+        assertThat(request(path + "/decision", "{\"revision\":2,\"adopt\":true,\"type\":\"INFJ\"}").statusCode())
+                .isEqualTo(409);
+        var declined = payload(request(path + "/decision", "{\"revision\":4,\"adopt\":false}"));
+        assertThat(declined.path("state").asString()).isEqualTo("SKIPPED");
+        assertThat(declined.path("type").isNull()).isTrue();
+        assertThat(declined.path("progressId").isNull()).isTrue();
+        assertThat(payload(get(path)).path("status").asString()).isEqualTo("DECLINED");
+    }
+
+    @Test
+    void assessmentCanResumeAndOnlyItsOwnerCanConfirm() throws Exception {
+        String path = "/api/assessments";
+        insertUser("quiz_user", "quiz@example.com", AppUser.Role.USER);
+        login("quiz_user", "test-password");
+        var draft = payload(request(path, "{}"));
+        assertThat(draft.path("questions").size()).isEqualTo(32);
+        assertThat(draft.path("questions").get(1).path("questionNo").asInt()).isEqualTo(9);
+        assertThat(draft.toString()).doesNotContain("aPole", "bPole", "rawScore", "axis");
+        String quiz = path + "/" + draft.path("id").asLong();
+        assertThat(request(quiz + "/answers", "{\"questionNo\":33,\"optionNo\":3}").statusCode()).isEqualTo(400);
+        payload(request(quiz + "/answers", "{\"questionNo\":1,\"optionNo\":1}"));
+        assertThat(request(quiz + "/submit", "{}").statusCode()).isEqualTo(400);
+        payload(request("/api/users/me/onboarding", "{\"revision\":1}"));
+        assertThat(get("/api/users/me").body()).contains("SKIPPED", "DRAFT");
+        login("test_user", "test-password");
+        assertThat(get(quiz).statusCode()).isEqualTo(404);
+        assertThat(request(quiz + "/submit", "{}").statusCode()).isEqualTo(404);
+        login("quiz_user", "test-password");
+        var resumed = payload(request(path, "{}"));
+        assertThat(resumed.path("id")).isEqualTo(draft.path("id"));
+        assertThat(resumed.path("answers").path("1").asInt()).isEqualTo(1);
+        // 方案附录的完整试算。第一题从 1 改为 5，仍应只有 32 个答案。
+        int[] options = {5,2,4,3,5,4,5,2,4,3,5,2,2,1,3,2,4,1,3,4,4,3,4,3,4,4,3,1,3,2,2,3};
+        for (int i = 0; i < options.length; i++) {
+            payload(request(quiz + "/answers", "{\"questionNo\":%d,\"optionNo\":%d}".formatted(i+1, options[i])));
+        }
+        var result = payload(request(quiz + "/submit", "{}"));
+        assertThat(result.path("suggestedType").asString()).isEqualTo("INF?");
+        assertThat(result.path("profile").path("state").asString()).isEqualTo("PENDING");
+        assertThat(result.path("answers").size()).isEqualTo(32);
+        for (int i = 0; i < 4; i++) {
+            var dimension = result.path("dimensions").get(i);
+            assertThat(dimension.path("score").asInt()).isEqualTo(8 - i*2);
+            assertThat(dimension.path("secondPercent").asInt()).isEqualTo(new int[]{75,69,63,56}[i]);
+        }
+        assertThat(payload(request(quiz + "/submit", "{}"))).isEqualTo(result);
+        assertThat(request(quiz + "/answers", "{\"questionNo\":1,\"optionNo\":1}").statusCode()).isEqualTo(409);
+        String decision = "{\"revision\":4,\"adopt\":true,\"type\":\"INFP\"}";
+        assertThat(request(quiz + "/decision", decision.replace("INFP","INF?")).statusCode()).isEqualTo(400);
+        assertThat(payload(request(quiz + "/decision", decision)).path("source").asString()).isEqualTo("QUIZ");
+        assertThat(request(quiz + "/decision", decision).statusCode()).isEqualTo(409);
+        assertThat(get("/api/users/me").body()).contains("ACTIVE", "INFP");
+
+        var retest = payload(request(path, "{}"));
+        assertThat(retest.path("profile").path("state").asString()).isEqualTo("ACTIVE");
+        String second = path + "/" + retest.path("id").asLong();
+        for (int i = 1; i <= 32; i++) {
+            payload(request(second + "/answers", "{\"questionNo\":%d,\"optionNo\":3}".formatted(i)));
+        }
+        assertThat(payload(request(second + "/submit", "{}")).path("suggestedType").asString()).isEqualTo("????");
+        payload(request(second + "/decision", "{\"revision\":7,\"adopt\":false}"));
+        assertThat(get("/api/users/me").body()).contains("ACTIVE", "INFP", "QUIZ");
+    }
+
     private HttpResponse<String> register(String username, String email, String password, boolean agreement)
             throws Exception {
         return request("register", """
@@ -175,7 +287,7 @@ class PersonalityPlanetApplicationTests {
     private HttpResponse<String> request(String path, String body) throws Exception {
         if (body == null) return get("/api/auth/" + path);
         var csrf = json.readTree(get("/api/auth/csrf").body()).path("data");
-        var post = endpoint("/api/auth/" + path)
+        var post = endpoint(path.startsWith("/") ? path : "/api/auth/" + path)
                 .header("Content-Type", "application/json")
                 .header(csrf.path("headerName").asString(), csrf.path("token").asString())
                 .POST(HttpRequest.BodyPublishers.ofString(body));

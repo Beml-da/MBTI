@@ -14,6 +14,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch('/api' + path, {
     credentials: 'same-origin',
     cache: 'no-store',
+    signal: AbortSignal.timeout(12000),
     ...init,
   })
   if (response.status === 204) return undefined as T

@@ -41,8 +41,11 @@ class AuthService implements UserDetailsService {
         return new AccountDetails(account);
     }
 
-    static final class AccountDetails extends User {
+    static final class AccountDetails extends User implements AccountPrincipal {
         final SessionUser user;
+
+        @Override
+        public long accountId() { return user.id(); }
 
         AccountDetails(AppUser account) {
             super(account.getUsername(), account.getPasswordHash(),

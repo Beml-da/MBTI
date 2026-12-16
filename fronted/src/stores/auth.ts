@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import * as api from '@/api/auth'
+import { useProfileStore } from './profile'
 import type { SessionUser } from '@/types/auth'
 
 export const useAuthStore = defineStore('auth', () => {
@@ -18,10 +19,12 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function signIn(identifier: string, password: string) {
     user.value = await api.login(identifier, password)
+    useProfileStore().$reset()
   }
 
   async function signOut() {
     await api.logout()
+    useProfileStore().$reset()
     user.value = null
   }
 

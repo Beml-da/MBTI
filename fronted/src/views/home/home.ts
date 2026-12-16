@@ -1,5 +1,7 @@
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
+import { useProfileStore } from '@/stores/profile'
+import type { SessionUser } from '@/types/auth'
 
 export const navigation = [
   ['home', '首页'], ['ai', 'AI 陪伴'], ['discover', '遇见同频'],
@@ -30,9 +32,14 @@ function localDay(date: Date) {
   return [date.getFullYear(), pad(date.getMonth()+1), pad(date.getDate())].join('-')
 }
 
+export function homeKey(account: SessionUser) {
+  return 'personality-planet-home-' + account.id + '-' + account.username
+}
+
 export function useHome() {
   const account = useAuthStore().user!
-  const key = 'personality-planet-home-' + account.id + '-' + account.username
+  const key = homeKey(account)
+  const planet = useProfileStore()
   const data = reactive<PersonalData>({ nickname: '', type: '', showExamples: true, records: {} })
   const storageError = ref(false)
   try {
@@ -95,7 +102,7 @@ export function useHome() {
   const history = computed(() => Object.keys(data.records).sort().reverse().map(date => ({
     date, ...data.records[date]!,
   })))
-  return reactive({ account, nickname, data, dateLabel, greeting, storageError, today, score, labels,
+  return reactive({ account, nickname, data, planet, dateLabel, greeting, storageError, today, score, labels,
     profile, panel, person, history, open, saveProfile, saveMood, next: () => index.value++ })
 }
 

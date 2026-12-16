@@ -13,6 +13,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+    @ExceptionHandler(OnboardingException.class)
+    ResponseEntity<ApiResponse<Void>> onboarding(OnboardingException exception) {
+        return error(exception.status, exception.status.name(), exception.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse<Void>> invalidFields(MethodArgumentNotValidException exception) {
         var error = exception.getBindingResult().getFieldError();

@@ -43,11 +43,23 @@ function close() {
       <form v-if="home.panel === 'profile'" @submit.prevent="home.saveProfile">
         <div class="profile-line"><PlanetAvatar kind="lilac"/><div><strong>{{ home.account.username }}</strong><p>星球编号 {{ home.account.id }}</p></div></div>
         <label class="nickname-field">显示昵称<input v-model="home.profile.nickname" :placeholder="home.account.username" maxlength="16" autocomplete="off"/></label>
-        <div class="label-line">我的人格 <button type="button" class="quiet-link" @click="home.profile.type = ''">清除选择</button></div>
-        <div class="type-grid">
-          <button v-for="type in types" :key="type" type="button" :aria-pressed="home.profile.type===type" @click="home.profile.type=type">{{ type }}</button>
-        </div>
-        <p class="panel-note">昵称和手动选择的人格仅保存在此浏览器中。</p>
+        <template v-if="home.account.role === 'USER'">
+          <div class="label-line">
+            <strong>我的人格 · {{ home.planet.current?.type || (home.planet.failed ? '读取失败' : '尚未选择') }}</strong>
+            <RouterLink class="quiet-link" to="/onboarding">{{ home.planet.failed ? '重新读档' : '管理人格档案' }} →</RouterLink>
+          </div>
+          <p v-if="home.planet.current?.confirmedAt" class="panel-note">
+            {{ home.planet.sourceLabel }} · {{ home.planet.current.confirmedAt.slice(0, 10) }}
+          </p>
+          <p class="panel-note">人格档案随账号保存，昵称仅保存在此浏览器中。</p>
+        </template>
+        <template v-else>
+          <div class="label-line">我的人格 <button type="button" class="quiet-link" @click="home.profile.type = ''">清除选择</button></div>
+          <div class="type-grid">
+            <button v-for="type in types" :key="type" type="button" :aria-pressed="home.profile.type===type" @click="home.profile.type=type">{{ type }}</button>
+          </div>
+          <p class="panel-note">昵称和手动选择的人格仅保存在此浏览器中。</p>
+        </template>
         <button class="home-action">保存资料</button>
       </form>
       <form v-else-if="home.panel === 'mood'" @submit.prevent="home.saveMood">
@@ -63,7 +75,8 @@ function close() {
         <label class="label-line">首页展示示例内容<input v-model="home.data.showExamples" type="checkbox"/></label>
         <p class="panel-note">最近对话、同频推荐和广场内容用于预览。关闭后仅显示真实记录。</p>
         <p>本机数据</p>
-        <p class="panel-note">显示昵称、手选人格和心情自评按账号保存在当前浏览器中。退出后仍会保留，请在个人设备上使用。</p>
+        <p class="panel-note">显示昵称和心情自评按账号保存在当前浏览器中。退出后仍会保留，请在个人设备上使用。</p>
+        <p v-if="home.account.role === 'USER'" class="panel-note">人格档案、问卷答案和进度保存在服务器上，仅本人可在应用内查看。</p>
         <button class="outline-action" @click="home.open('growth')">管理心情记录<HomeIcon name="right"/></button>
       </template>
       <template v-else-if="home.panel === 'growth'">
