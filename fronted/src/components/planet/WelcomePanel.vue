@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import PlanetIllustration from './PlanetIllustration.vue'
+import { mbtiGroup, mbtiLabel } from '@/mbti'
 
 defineProps<{ isRegister: boolean }>()
 </script>
@@ -15,8 +16,8 @@ defineProps<{ isRegister: boolean }>()
     <div class="planet-scene">
       <PlanetIllustration :animated="!isRegister" />
 
-      <div class="persona-chip persona-infp"><span class="persona-icon"><svg class="icon"><use href="#icon-leaf"/></svg></span><span><strong>INFP</strong><small>温柔的理想主义者</small></span><span class="chip-sparkle">✧</span></div>
-      <div class="persona-chip persona-enfj"><span class="persona-icon"><svg class="icon"><use href="#icon-sparkle"/></svg></span><span><strong>ENFJ</strong><small>温暖的同行者</small></span></div>
+      <div class="persona-chip persona-infp"><span class="persona-icon"><svg class="icon"><use href="#icon-leaf"/></svg></span><span><strong :data-mbti="mbtiGroup('INFP')">{{ mbtiLabel('INFP') }}</strong><small>温柔的理想主义者</small></span><span class="chip-sparkle">✧</span></div>
+      <div class="persona-chip persona-enfj"><span class="persona-icon"><svg class="icon"><use href="#icon-sparkle"/></svg></span><span><strong :data-mbti="mbtiGroup('ENFJ')">{{ mbtiLabel('ENFJ') }}</strong><small>温暖的同行者</small></span></div>
       <div class="floating-message"><span class="message-dot"></span> {{ isRegister ? '很高兴，在这里遇见你。' : '今天也可以，慢慢来。' }}<span class="message-heart">♡</span></div>
       <div class="scene-caption"><span></span> 16 种人格，万千种独特的你 <span></span></div>
     </div>

@@ -2,7 +2,9 @@
 import { computed, ref } from 'vue'
 import PlanetIllustration from '@/components/planet/PlanetIllustration.vue'
 import { clearType, manual } from '@/api/profile'
-import { types, homeKey } from '@/views/home/home'
+import { homeKey } from '@/views/home/home'
+import MbtiPicker from '@/components/common/MbtiPicker.vue'
+import { mbtiGroup, mbtiLabel } from '@/mbti'
 import { useOnboarding } from './useOnboarding'
 
 const { auth, profiles, router, busy, error, conflict, run, home, pause } = useOnboarding()
@@ -14,7 +16,7 @@ const legacy = computed(() => {
   if (profile.value.type) return ''
   try {
     const value = JSON.parse(localStorage.getItem(homeKey(auth.user!)) || '{}')?.type
-    return types.includes(value) ? value : ''
+    return mbtiGroup(value) ? value : ''
   } catch {
     return ''
   }
@@ -43,7 +45,7 @@ function clear() {
       <svg class="icon journey-spark" aria-hidden="true"><use href="#icon-sparkle"/></svg>
       <p class="welcome-eyebrow">DISCOVER YOUR PLANET</p>
       <template v-if="clearing">
-        <h2>清除当前的 {{ profile.type }} 标签？</h2>
+        <h2>清除当前的 <span :data-mbti="mbtiGroup(profile.type)">{{ mbtiLabel(profile.type || '') }}</span> 标签？</h2>
         <p>首页将不再展示人格类型，之前的问卷记录会保留。</p>
         <button class="secondary-action" :disabled="busy" @click="clear">确认清除</button>
         <button class="journey-link" :disabled="busy" @click="clearing = false">取消</button>
@@ -51,22 +53,19 @@ function clear() {
       <template v-else-if="picking">
         <h2>选择你认同的类型</h2>
         <p>选择后会保存到你的账号，以后也可以修改。</p>
-        <div class="personality-grid" role="group" aria-label="16 种人格类型">
-          <button v-for="type in types" :key="type" :aria-pressed="chosen === type" :disabled="busy"
-            @click="chosen = type">{{ type }}</button>
-        </div>
+        <MbtiPicker v-model="chosen" :disabled="busy"/>
         <button class="login-button" :disabled="!chosen || busy || chosen === profile.type" @click="choose(chosen)">
-          {{ chosen === profile.type ? '已选择 ' + chosen : chosen ? '确认选择 ' + chosen : '确认选择' }}
+          {{ chosen === profile.type ? '已选择 ' : '确认选择 ' }}{{ mbtiLabel(chosen) }}
         </button>
         <button class="journey-link" :disabled="busy" @click="picking = false; error = ''">返回</button>
       </template>
       <template v-else>
         <h2>{{ profile.type ? '我的人格档案' : '想怎样认识自己的星球？' }}</h2>
-        <p v-if="profile.type">当前类型为 <strong>{{ profile.type }}</strong> · {{ profiles.sourceLabel }}。确认新的选择后，档案才会更新。</p>
+        <p v-if="profile.type">当前类型为 <strong :data-mbti="mbtiGroup(profile.type)">{{ mbtiLabel(profile.type) }}</strong> · {{ profiles.sourceLabel }}。确认新的选择后，档案才会更新。</p>
         <p v-else>从日常的小选择里，看看自己更自然的一面。<br>没有标准答案，按平时的习惯来就好。</p>
         <div v-if="legacy" class="legacy-type">
-          <span>这台设备上曾选择 {{ legacy }}</span>
-          <button :disabled="busy" @click="choose(legacy)">沿用 {{ legacy }}</button>
+          <span>这台设备上曾选择 <strong :data-mbti="mbtiGroup(legacy)">{{ mbtiLabel(legacy) }}</strong></span>
+          <button :disabled="busy" @click="choose(legacy)">沿用此类型</button>
         </div>
         <button class="login-button" :disabled="busy" @click="router.replace({ name: 'assessment' })">
           {{ startLabel }}<svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg>

@@ -19,9 +19,15 @@ const router = createRouter({
     },
     {
       path: '/home',
-      name: 'home',
-      component: () => import('@/views/home/HomeView.vue'),
-      meta: { title: '首页', requiresAuth: true },
+      component: () => import('@/layouts/MemberLayout.vue'),
+      meta: { requiresAuth: true, member: true },
+      children: [
+        { path: '', name: 'home', component: () => import('@/views/home/HomeView.vue'), meta: { title: '首页' } },
+        { path: '/atlas', name: 'atlas', component: () => import('@/views/profile/CharacterAtlas.vue'), meta: { title: '人格图鉴' } },
+        { path: '/profile', name: 'my-planet', component: () => import('@/views/profile/MyPlanet.vue'), meta: { title: '我的星球', personal: true } },
+        { path: '/profile/edit', name: 'edit-profile', component: () => import('@/views/profile/EditProfile.vue'), meta: { title: '完善个人资料', personal: true } },
+        { path: '/profile/security', name: 'account-security', component: () => import('@/views/profile/AccountSecurity.vue'), meta: { title: '账号安全' } },
+      ],
     },
     {
       path: '/onboarding',
@@ -51,8 +57,20 @@ router.beforeEach(async (to) => {
   if (to.meta.requiresAuth && !auth.user) return { name: 'login' }
   if (to.meta.guestOnly && auth.user) return { name: 'home' }
   if (!auth.user) return
-  if (auth.user.role !== 'USER') return to.meta.onboarding ? { name: 'home' } : true
+  if (auth.user.role !== 'USER') return to.meta.onboarding || to.meta.personal ? { name: 'home' } : true
 
+  if (to.name === 'account-security') {
+    // 直接打开或刷新安全页时也显示账号头像。资料服务失败不影响改密。
+    if (!profiles.details) {
+      try {
+        await profiles.loadDetails()
+      } catch {
+        auth.clearSession('登录已失效，请重新登录。')
+        return { name: 'login' }
+      }
+    }
+    return
+  }
   if (!profiles.current && !profiles.failed) {
     try {
       await profiles.load()
@@ -65,11 +83,22 @@ router.beforeEach(async (to) => {
     if (to.name !== 'onboarding' && !(to.name === 'home' && profiles.visitHome)) return { name: 'onboarding' }
     return
   }
-  if (to.name !== 'home') return
+  if (!to.meta.member) return
   const profile = profiles.current!
   if (profile.state === 'NEW') return { name: 'onboarding' }
   if (profile.state === 'DRAFT') return { name: 'assessment' }
   if (profile.state === 'PENDING') return { name: 'result', params: { id: profile.progressId } }
+  if (!profiles.details || profiles.detailsFailed) {
+    try {
+      await profiles.loadDetails()
+    } catch {
+      auth.user = null
+      return { name: 'login' }
+    }
+  }
+  if (to.name === 'edit-profile' && to.query.welcome && profiles.details?.info.revision) {
+    return { name: 'home' }
+  }
 })
 
 router.afterEach((to) => {

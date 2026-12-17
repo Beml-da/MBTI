@@ -2,20 +2,20 @@ import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useProfileStore } from '@/stores/profile'
 import type { SessionUser } from '@/types/auth'
+import { mbtiGroup } from '@/mbti'
 
 export const navigation = [
   ['home', '首页'], ['ai', 'AI 陪伴'], ['discover', '遇见同频'],
   ['chat', '消息'], ['community', '星球广场'], ['growth', '成长轨迹'],
 ] as const
 export type Panel = typeof navigation[number][0] | 'profile' | 'settings' | 'friend' | 'mood'
-export const types = ['INTJ','INTP','ENTJ','ENTP','INFJ','INFP','ENFJ','ENFP','ISTJ','ISFJ','ESTJ','ESFJ','ISTP','ISFP','ESTP','ESFP']
 export const moods = ['低落','有点累','平静','开心','超棒']
 export const tags = ['放松','期待','满足','感动','疲惫','紧张','孤独','沮丧']
 
 // 展示数据与账号、心情记录分开，便于后面替换为会话和推荐接口。
 export const examples = {
   chats: [
-    { id: 'ai', name: '小星', type: 'AI · INFJ', avatar: 'bot', time: '21:36', last: '今天也辛苦啦，有什么想和我分享的吗？' },
+    { id: 'ai', name: '小星', type: 'INFJ', avatar: 'bot', time: '21:36', last: '今天也辛苦啦，有什么想和我分享的吗？' },
     { id: 'friend', name: '林间有风', type: '好友', avatar: 'sea', time: '昨天', last: '那就说好啦，周末一起去看《星际穿越》！' },
   ],
   suggestions: [
@@ -46,7 +46,7 @@ export function useHome() {
     const saved = JSON.parse(localStorage.getItem(key) || 'null') as PersonalData | null
     if (saved) {
       if (typeof saved.nickname === 'string') data.nickname = saved.nickname
-      if (types.includes(saved.type)) data.type = saved.type
+      if (mbtiGroup(saved.type)) data.type = saved.type
       if (typeof saved.showExamples === 'boolean') data.showExamples = saved.showExamples
       for (const [date, entry] of Object.entries(saved.records || {})) {
         if (moods[entry?.score - 1] && Array.isArray(entry.tags)) data.records[date] = entry
@@ -71,7 +71,7 @@ export function useHome() {
     const h = now.value.getHours()
     return h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
   })
-  const nickname = computed(() => data.nickname || account.username)
+  const nickname = computed(() => planet.details?.info.nickname || data.nickname || account.username)
   const today = computed(() => data.records[day.value])
   const score = ref<number>()
   const labels = ref<string[]>([])

@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import HomeLayout from '@/layouts/HomeLayout.vue'
 import HomeIcon from '@/components/home/HomeIcon.vue'
 import MoodScale from '@/components/home/MoodScale.vue'
 import OrbitSky from '@/components/home/OrbitSky.vue'
 import PlanetAvatar from '@/components/home/PlanetAvatar.vue'
 import PlanetIllustration from '@/components/planet/PlanetIllustration.vue'
-import HomePanels from './HomePanels.vue'
-import { examples, useHome } from './home'
-import '@/styles/home.css'
+import { examples, type HomeState } from './home'
+import { mbtiGroup, mbtiLabel } from '@/mbti'
 
-const home = useHome()
+defineProps<{ home: HomeState }>()
 </script>
 
 <template>
-  <HomeLayout :nickname="home.nickname" :date-label="home.dateLabel" @navigate="home.open">
-    <p v-if="home.storageError" class="home-error" role="alert">本机存储不可用，当前更改可能无法保留。</p>
     <section class="home-hero" aria-labelledby="home-welcome">
       <OrbitSky/>
       <div class="hero-planet"><PlanetIllustration animated/></div>
@@ -23,13 +19,17 @@ const home = useHome()
         <div class="hero-greeting">
           <h1 id="home-welcome">{{ home.greeting }}，<span :title="home.nickname">{{ home.nickname }}</span></h1>
           <RouterLink v-if="home.account.role === 'USER'" class="type-choice"
+            :data-mbti="mbtiGroup(home.planet.current?.type)"
             :to="home.planet.current?.progressId && !home.planet.current.type ? '/assessment' : '/onboarding'">
-            <HomeIcon name="leaf"/>{{ home.planet.failed ? '重新读档' : home.planet.current?.type || home.planet.entryLabel }}<HomeIcon name="right"/>
+            <HomeIcon name="leaf"/>{{ home.planet.failed ? '重新读档' : home.planet.current?.type ? mbtiLabel(home.planet.current.type) : home.planet.entryLabel }}<HomeIcon name="right"/>
           </RouterLink>
-          <button v-else class="type-choice" @click="home.open('profile')"><HomeIcon name="leaf"/>{{ home.data.type || '选择人格' }}<HomeIcon name="right"/></button>
+          <button v-else class="type-choice" :data-mbti="mbtiGroup(home.data.type)" @click="home.open('profile')"><HomeIcon name="leaf"/>{{ mbtiLabel(home.data.type) || '选择人格' }}<HomeIcon name="right"/></button>
         </div>
         <p class="hero-subtitle" v-if="home.planet.current?.type && home.planet.current.progressStatus">
           <RouterLink to="/assessment">{{ home.planet.entryLabel }} →</RouterLink>
+        </p>
+        <p v-else-if="home.planet.details?.info.revision === 0" class="hero-subtitle">
+          <RouterLink to="/profile/edit">完善个人资料 →</RouterLink>
         </p>
         <p v-else class="hero-subtitle">今天想和谁聊聊？</p>
         <button class="home-action" @click="home.open('ai')"><HomeIcon name="ai"/>继续与 AI 聊天<HomeIcon name="arrow"/></button>
@@ -46,7 +46,9 @@ const home = useHome()
           <button v-for="chat in examples.chats" :key="chat.id" @click="home.open(chat.id)">
             <PlanetAvatar :kind="chat.avatar"/>
             <span class="recent-content">
-              <span class="name-line"><strong>{{ chat.name }}</strong><span class="home-tag" :class="{ mint: chat.id==='friend' }">{{ chat.type }}</span></span>
+              <span class="name-line"><strong>{{ chat.name }}</strong>
+                <span class="home-tag" :class="{ mint: chat.id==='friend' }" :data-mbti="mbtiGroup(chat.type)">{{ chat.id === 'ai' ? 'AI · ' : '' }}{{ mbtiLabel(chat.type) }}</span>
+              </span>
               <span class="last-message">{{ chat.last }}</span>
             </span>
             <span class="message-time">{{ chat.time }}</span>
@@ -76,7 +78,7 @@ const home = useHome()
         <PlanetAvatar :kind="home.person.avatar"/>
         <div class="match-content">
           <div class="name-line">
-            <strong>{{ home.person.name }}</strong><span class="home-tag peach">{{ home.person.type }}</span>
+            <strong>{{ home.person.name }}</strong><span class="home-tag" :data-mbti="mbtiGroup(home.person.type)">{{ mbtiLabel(home.person.type) }}</span>
             <span class="match-interests">{{ home.person.likes.join('  ·  ') }}</span>
           </div>
           <p>{{ home.person.reason }}</p>
@@ -85,6 +87,4 @@ const home = useHome()
       </div>
       <p v-else class="home-empty">暂时没有新的同频推荐</p>
     </section>
-    <HomePanels :home="home"/>
-  </HomeLayout>
 </template>

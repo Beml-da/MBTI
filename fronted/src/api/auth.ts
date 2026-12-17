@@ -21,3 +21,10 @@ export async function getSession(): Promise<SessionUser | null> {
 export function logout() {
   return post<void>('/auth/logout', {})
 }
+
+export function changePassword(input: { currentPassword: string; newPassword: string; confirmation: string }) {
+  return post<void>('/auth/password', input)
+}
+
+export const getSessions = () => get<{ others: number }>('/auth/sessions')
+export const logoutOthers = () => post<{ ended: number }>('/auth/sessions/logout-others', {})

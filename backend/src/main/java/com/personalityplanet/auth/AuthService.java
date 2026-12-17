@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class AuthService implements UserDetailsService {
@@ -31,6 +32,19 @@ class AuthService implements UserDetailsService {
         // The database assigns USER and enforces both unique keys, including concurrent registrations.
         users.insert(account);
         return new SessionUser(account.getId(), account.getUsername(), account.getEmail(), AppUser.Role.USER);
+    }
+
+    @Transactional
+    public boolean changePassword(long userId, PasswordChange input) {
+        // 串行校验同一账号的改密请求，防止两个请求都以旧密码通过验证。
+        users.lockAccount(userId);
+        var account = users.selectById(userId);
+        if (account == null || !passwords.matches(input.currentPassword(), account.getPasswordHash())) {
+            return false;
+        }
+        return users.update(null, Wrappers.<AppUser>lambdaUpdate()
+                .eq(AppUser::getId, userId)
+                .set(AppUser::getPasswordHash, passwords.encode(input.newPassword()))) == 1;
     }
 
     @Override

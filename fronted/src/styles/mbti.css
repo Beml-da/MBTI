@@ -1,0 +1,43 @@
+/* 仅为已确定的类型设色，不给待确认维度或空档案推断分组。 */
+[data-mbti="NT"] { --mbti-ink: #77439b; --mbti-tint: #f1e8fb; }
+[data-mbti="NF"] { --mbti-ink: #116949; --mbti-tint: #e1f4eb; }
+[data-mbti="SJ"] { --mbti-ink: #126584; --mbti-tint: #e1f1fa; }
+[data-mbti="SP"] { --mbti-ink: #875600; --mbti-tint: #fff2ce; }
+:root[data-theme="dark"] [data-mbti="NT"] { --mbti-ink: #d2aaf7; --mbti-tint: #362545; }
+:root[data-theme="dark"] [data-mbti="NF"] { --mbti-ink: #86dfb2; --mbti-tint: #17372e; }
+:root[data-theme="dark"] [data-mbti="SJ"] { --mbti-ink: #8cd5f6; --mbti-tint: #183244; }
+:root[data-theme="dark"] [data-mbti="SP"] { --mbti-ink: #f4cb64; --mbti-tint: #392f19; }
+
+:root [data-mbti] { color: var(--mbti-ink); }
+.home-page :is(.type-choice, .home-tag)[data-mbti] {
+  white-space: nowrap;
+  color: var(--mbti-ink);
+  background: var(--mbti-tint);
+  border-color: color-mix(in srgb, var(--mbti-ink) 32%, transparent);
+}
+.home-page :is(a, button).type-choice[data-mbti]:hover { border-color: var(--mbti-ink); }
+.namecard .type-choice[data-mbti] { align-self: center; }
+.type-letters[data-mbti] > div { background: var(--mbti-tint); }
+.type-letters[data-mbti] strong { color: var(--mbti-ink); }
+.result-card h1[data-mbti] {
+  color: var(--mbti-ink);
+  font-size: clamp(25px, 5vw, 36px);
+  letter-spacing: .04em;
+}
+.persona-chip strong[data-mbti] {
+  font-family: inherit;
+  color: var(--mbti-ink);
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .persona-chip strong[data-mbti] { font-size: 11px; }
+  .home-page .name-line:has([data-mbti]), .home-page .profile-line:has([data-mbti]) { flex-wrap: wrap; gap: 5px 9px; }
+}
+@media (max-width: 375px) {
+  .persona-chip:has([data-mbti]) .persona-icon { display: none; }
+}
+@media (max-width: 320px) {
+  body:has(.personality-grid) { min-width: 0; }
+  .onboarding .journey-card:has(.personality-grid) { padding-inline: 14px; }
+}

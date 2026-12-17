@@ -34,8 +34,10 @@ export function useOnboarding() {
   }
 
   async function home(profile: Profile) {
+    const firstChoice = !profiles.current?.type && profile.type
+      && ['NEW', 'PENDING'].includes(profiles.current?.state || '')
     profiles.current = profile
-    await router.replace({ name: 'home' })
+    await router.replace(firstChoice ? { name: 'edit-profile', query: { welcome: '1' } } : { name: 'home' })
   }
 
   function pause() {

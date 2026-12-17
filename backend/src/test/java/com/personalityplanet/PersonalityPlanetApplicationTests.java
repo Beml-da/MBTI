@@ -29,7 +29,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:h2:mem:login;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa", "spring.datasource.password=",
-        "spring.sql.init.schema-locations=classpath:schema-h2.sql,classpath:onboarding.sql"
+        "spring.sql.init.schema-locations=classpath:schema-h2.sql,classpath:onboarding.sql,classpath:personal-info.sql"
 })
 class PersonalityPlanetApplicationTests {
     @LocalServerPort int port;
@@ -269,6 +269,140 @@ class PersonalityPlanetApplicationTests {
         assertThat(payload(request(second + "/submit", "{}")).path("suggestedType").asString()).isEqualTo("????");
         payload(request(second + "/decision", "{\"revision\":7,\"adopt\":false}"));
         assertThat(get("/api/users/me").body()).contains("ACTIVE", "INFP", "QUIZ");
+    }
+
+    @Test
+    void personalInfoPersistsSeparatelyFromPersonalityAndIsPrivate() throws Exception {
+        String path = "/api/users/me/details";
+        assertThat(get(path).statusCode()).isEqualTo(401);
+        insertUser("info_one", "info_one@example.com", AppUser.Role.USER);
+        insertUser("info_two", "info_two@example.com", AppUser.Role.USER);
+        login("info_one", "test-password");
+        var initial = payload(get(path));
+        assertThat(initial.path("info").path("revision").asLong()).isZero();
+        assertThat(initial.path("interestOptions").toString()).contains("摄影");
+        var input = """
+                {"revision":0,"nickname":"  星野  ","avatar":"sea","gender":"女","birthday":"2002-12-15",
+                 "bio":"喜欢日落和散步","interests":["电影","摄影"],"goals":["结识朋友"]}
+                """;
+        var first = payload(request(path, input));
+        assertThat(first.path("info").path("nickname").asString()).isEqualTo("星野");
+        assertThat(request(path, input).statusCode()).isEqualTo(409);
+        assertThat(payload(get("/api/users/me")).path("state").asString()).isEqualTo("NEW");
+        payload(request("/api/users/me/personality", "{\"type\":\"ENFP\",\"revision\":0}"));
+        startClient();
+        login("info_one", "test-password");
+        assertThat(payload(get(path))).isEqualTo(first);
+        String update = input.replace("\"revision\":0", "\"revision\":1").replace("\"2002-12-15\"", "null")
+                .replace("\"电影\",\"摄影\"", "");
+        payload(request(path, update));
+        var updated = payload(get(path)).path("info");
+        assertThat(updated.path("birthday").isNull()).isTrue();
+        assertThat(updated.path("interests").size()).isZero();
+        assertThat(payload(get("/api/users/me")).path("type").asString()).isEqualTo("ENFP");
+        login("info_two", "test-password");
+        assertThat(payload(get(path))).isEqualTo(initial);
+        login("test_admin", "test-password");
+        assertThat(get(path).statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void personalInfoValidatesTagsDatesAndAvatar() throws Exception {
+        String path = "/api/users/me/details";
+        insertUser("info_test", "info_test@example.com", AppUser.Role.USER);
+        login("info_test", "test-password");
+        var input = """
+                {"revision":0,"nickname":"测试昵称","avatar":"sea","gender":"未填写","birthday":null,
+                 "bio":"","interests":["电影"],"goals":[]}
+                """;
+        for (String invalid : new String[]{input.replace("测试昵称", "  "), input.replace("null", "\"2999-01-01\""),
+                input.replace("电影", "无效标签"), input.replace("电影", "电影\",\"电影"),
+                input.replace("sea", "data:image/jpeg;base64,QUJD"), input.replace("sea", "https://example.org/1")}) {
+            assertThat(request(path, invalid).statusCode()).isEqualTo(400);
+        }
+        var image = new java.awt.image.BufferedImage(64, 64, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var bytes = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image, "jpeg", bytes);
+        var photo = "data:image/jpeg;base64," + java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
+        var result = payload(request(path, input.replace("sea", photo)));
+        assertThat(result.path("info").path("avatar").asString()).startsWith("data:image/jpeg;base64,");
+        assertThat(payload(get(path))).isEqualTo(result);
+    }
+
+    private HttpResponse<String> changePassword(String current, String replacement, String confirmation) throws Exception {
+        return request("password", json.writeValueAsString(java.util.Map.of(
+                "currentPassword", current, "newPassword", replacement, "confirmation", confirmation)));
+    }
+
+    @Test
+    void changeRequiresCurrentPasswordAndRegistrationRules() throws Exception {
+        String old = "VerifyPlanet42", next = "NewPlanet2026";
+        assertThat(changePassword(old, next, next).statusCode()).isEqualTo(401);
+        register("verify_pass", "verify_pass@example.com", old, true);
+        login("verify_pass", old);
+        var noCsrf = endpoint("/api/auth/password").header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}")).build();
+        assertThat(http.send(noCsrf, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(403);
+        var wrong = changePassword("wrong", next, next);
+        assertThat(wrong.statusCode()).isEqualTo(400);
+        assertThat(wrong.body()).contains("CURRENT_PASSWORD_INVALID").doesNotContain(old, next);
+        for (String invalid : new String[]{old, "weak", "noDigitsHere", "only 123", "a2" + "星".repeat(24)}) {
+            assertThat(changePassword(old, invalid, invalid).statusCode()).isEqualTo(400);
+        }
+        assertThat(changePassword(old, next, "Different123").statusCode()).isEqualTo(400);
+        assertThat(request("password", "{}").statusCode()).isEqualTo(400);
+        assertThat(request("me", null).statusCode()).isEqualTo(200);
+        assertThat(login("verify_pass", old).statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    void changedPasswordRevokesSessionsAndKeepsProfileAndOtherAccounts() throws Exception {
+        String username = "rotate_pass", mail = "rotate_pass@example.com";
+        String old = "Planet2026Old", next = "Planet2026Updated";
+        var registration = register(username, mail, old, true);
+        long id = json.readTree(registration.body()).path("data").path("id").asLong();
+        login(username, old);
+        payload(request("/api/users/me/personality", "{\"revision\":0,\"type\":\"ENTP\"}"));
+        HttpClient first = http;
+        startClient();
+        login("test_user", "test-password");
+        HttpClient unrelated = http;
+        startClient();
+        login(mail, old);
+        assertThat(payload(request("sessions", null)).path("others").asInt()).isEqualTo(1);
+        assertThat(changePassword(old, next, next).statusCode()).isEqualTo(204);
+        assertThat(request("me", null).statusCode()).isEqualTo(401);
+        http = first;
+        assertThat(get("/api/users/me").statusCode()).isEqualTo(401);
+        http = unrelated;
+        assertThat(request("me", null).statusCode()).isEqualTo(200);
+        var account = users.selectById(id);
+        assertThat(account.getPasswordHash()).isNotEqualTo(next).startsWith("$2");
+        assertThat(passwords.matches(next, account.getPasswordHash())).isTrue();
+        startClient();
+        assertThat(login(username, old).statusCode()).isEqualTo(401);
+        assertThat(login(mail, next).statusCode()).isEqualTo(200);
+        assertThat(payload(get("/api/users/me")).path("type").asString()).isEqualTo("ENTP");
+        assertThat(login(username, next).statusCode()).isEqualTo(200);
+        assertThat(payload(request("sessions", null)).path("others").asInt()).isZero();
+    }
+
+    @Test
+    void signOutOthersKeepsThisSessionAndCleansUpLoggedOutSessions() throws Exception {
+        insertUser("active_user", "active@example.com", AppUser.Role.USER);
+        login("active_user", "test-password");
+        HttpClient first = http;
+        startClient();
+        login("active_user", "test-password");
+        assertThat(payload(request("sessions/logout-others", "{}")).path("ended").asInt()).isEqualTo(1);
+        assertThat(request("me", null).statusCode()).isEqualTo(200);
+        var current = http;
+        http = first;
+        assertThat(request("me", null).statusCode()).isEqualTo(401);
+        login("active_user", "test-password");
+        assertThat(request("logout", "{}").statusCode()).isEqualTo(204);
+        http = current;
+        assertThat(payload(request("sessions", null)).path("others").asInt()).isZero();
     }
 
     private HttpResponse<String> register(String username, String email, String password, boolean agreement)

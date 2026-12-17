@@ -54,8 +54,7 @@
 .compact-card { max-width: 470px; }
 .legacy-type, .quiz-bar, .result-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .legacy-type { padding: 7px 10px; color: var(--color-input); font-size: 13px; background: var(--color-mint-tint); border-radius: var(--radius-input); margin-bottom: 18px; }
-.personality-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-bottom: 22px; }
-.personality-grid button, .dimension button {
+.dimension button {
   background: var(--color-field);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-input);
@@ -64,8 +63,8 @@
   letter-spacing: .5px;
   color: var(--color-input);
 }
-.personality-grid button:hover, .dimension button:hover:not(:disabled) { border-color: var(--color-focus); }
-.journey-card :is(.personality-grid, .dimension) button[aria-pressed="true"] {
+.dimension button:hover:not(:disabled) { border-color: var(--color-focus); }
+.journey-card .dimension button[aria-pressed="true"] {
   color: var(--color-accent);
   font-weight: 600;
   background: var(--color-purple-tint);
@@ -144,8 +143,6 @@
   .journey-card p:not(.welcome-eyebrow) { font-size: 13px; margin-bottom: 20px; }
   .journey-card .secondary-action { margin-top: 18px; }
   .quiz-actions .secondary-action { margin: 0; }
-  .personality-grid { gap: 6px; }
-  .personality-grid button { font-size: 13px; padding: 0; }
   .poles { grid-template-columns: 1fr; gap: 9px; }
   .poles div { justify-content: start; text-align: left; font-size: 14px; padding: 13px 16px; }
   .scale { margin-inline: -10px; }

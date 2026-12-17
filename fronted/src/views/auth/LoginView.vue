@@ -10,6 +10,7 @@ const emit = defineEmits<{ 'open-policy': [kind: Policy] }>()
 const auth = useAuthStore()
 const router = useRouter()
 const registered = ref(false)
+const notice = ref('')
 const loginMode = ref<'account' | 'email'>('account')
 const account = ref('')
 const email = ref('')
@@ -23,6 +24,8 @@ const accountInput = ref<HTMLInputElement | null>(null)
 const passwordInput = ref<HTMLInputElement | null>(null)
 
 onMounted(() => {
+  const previous = auth.loginNotice
+  auth.loginNotice = null
   if (auth.registeredUsername) {
     account.value = auth.registeredUsername
     auth.registeredUsername = ''
@@ -42,6 +45,14 @@ onMounted(() => {
   } catch {
     // The form remains usable when browser storage is unavailable.
   }
+  if (previous) {
+    if (account.value !== previous.username) {
+      rememberAccount.value = false
+      email.value = ''
+    }
+    account.value = previous.username
+    notice.value = previous.message
+  }
 })
 
 function changeMode(mode: 'account' | 'email') {
@@ -51,6 +62,7 @@ function changeMode(mode: 'account' | 'email') {
 }
 
 function clearFeedback() {
+  notice.value = ''
   registered.value = false
   errors.value = {}
   feedback.value = ''
@@ -133,9 +145,9 @@ async function submitLogin() {
 
       <div class="form-options"><label class="remember-option"><input v-model="rememberAccount" type="checkbox" name="remember"><span>记住账号</span></label><button class="text-button" type="button" @click="emit('open-policy', 'forgot')">忘记密码？</button></div>
       <button class="login-button" type="submit" :disabled="submitting"><span>{{ submitting ? '登录中…' : '登录，回到我的星球' }}</span><svg class="icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
-      <div v-if="registered" class="form-feedback" role="status">
+      <div v-if="registered || notice" class="form-feedback" role="status">
         <svg class="icon" aria-hidden="true"><use href="#icon-sparkle"/></svg>
-        <p>注册成功，输入密码就可以登录了。</p>
+        <p>{{ notice || '注册成功，输入密码就可以登录了。' }}</p>
       </div>
       <p v-if="feedback" class="field-error" role="alert">{{ feedback }}</p>
     </form>

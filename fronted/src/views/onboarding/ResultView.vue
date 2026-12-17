@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import * as api from '@/api/profile'
 import { useOnboarding } from './useOnboarding'
+import { mbtiGroup, mbtiLabel } from '@/mbti'
 
 const route = useRoute()
 const { profiles, router, busy, error, conflict, run, home, pause } = useOnboarding()
@@ -42,7 +43,7 @@ function decide(adopt: boolean) {
         <span>我的四维倾向</span>
         <button :disabled="busy" @click="pause">稍后确认</button>
       </div>
-      <h1 aria-live="polite">{{ type }}</h1>
+      <h1 aria-live="polite" :data-mbti="mbtiGroup(type)">{{ mbtiLabel(type) }}</h1>
       <p v-if="pending">标有「待确认」的维度接近中点，请选择你更认同的一端。</p>
       <p v-else>百分比只表示这次作答的倾向。确认采用后才会更新你的档案。</p>
       <div v-for="(d, i) in result.dimensions" :key="d.axis" class="dimension">

@@ -1,6 +1,5 @@
 package com.personalityplanet.auth;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 import jakarta.validation.constraints.AssertTrue;
@@ -20,10 +19,7 @@ public record Registration(
         @Size(max = 254, message = "邮箱不能超过 254 位")
         String email,
 
-        @NotBlank(message = "请输入密码")
-        @Size(min = 8, max = 32, message = "密码需要 8–32 位字符")
-        @Pattern(regexp = "(?U)(?=.*[A-Za-z])(?=.*[0-9])\\S+", message = "密码需要包含字母和数字，不能包含空白")
-        String password,
+        @PasswordPolicy String password,
 
         @AssertTrue(message = "请阅读并勾选用户协议和隐私政策")
         boolean agreement) {
@@ -33,8 +29,4 @@ public record Registration(
         email = email == null ? null : email.strip().toLowerCase(Locale.ROOT);
     }
 
-    @AssertTrue(message = "密码的 UTF-8 长度不能超过 72 字节")
-    public boolean isPasswordWithinLimit() {
-        return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
-    }
 }

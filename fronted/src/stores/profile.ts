@@ -1,10 +1,13 @@
 import { defineStore } from 'pinia'
 import { getProfile, type Profile } from '@/api/profile'
 import { ApiError } from '@/api/http'
+import { readDetails, type Details } from '@/api/personalInfo'
 
 export const useProfileStore = defineStore('profile', {
   state: () => ({
     current: null as Profile | null,
+    details: null as Details | null,
+    detailsFailed: false,
     failed: false,
     visitHome: false,
   }),
@@ -20,6 +23,15 @@ export const useProfileStore = defineStore('profile', {
     },
   },
   actions: {
+    async loadDetails() {
+      try {
+        this.details = await readDetails()
+        this.detailsFailed = false
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) throw error
+        this.detailsFailed = true
+      }
+    },
     async load() {
       try {
         this.current = await getProfile()

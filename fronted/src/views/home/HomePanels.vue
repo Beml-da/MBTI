@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue'
 import HomeIcon from '@/components/home/HomeIcon.vue'
 import MoodScale from '@/components/home/MoodScale.vue'
 import PlanetAvatar from '@/components/home/PlanetAvatar.vue'
-import { examples, moods, tags, types, type HomeState } from './home'
+import { examples, moods, tags, type HomeState } from './home'
+import MbtiPicker from '@/components/common/MbtiPicker.vue'
+import { mbtiGroup, mbtiLabel } from '@/mbti'
 
 const props = defineProps<{ home: HomeState }>()
 const dialog = ref<HTMLDialogElement>()
@@ -45,7 +47,7 @@ function close() {
         <label class="nickname-field">显示昵称<input v-model="home.profile.nickname" :placeholder="home.account.username" maxlength="16" autocomplete="off"/></label>
         <template v-if="home.account.role === 'USER'">
           <div class="label-line">
-            <strong>我的人格 · {{ home.planet.current?.type || (home.planet.failed ? '读取失败' : '尚未选择') }}</strong>
+            <strong>我的人格 · <span :data-mbti="mbtiGroup(home.planet.current?.type)">{{ home.planet.current?.type ? mbtiLabel(home.planet.current.type) : home.planet.failed ? '读取失败' : '尚未选择' }}</span></strong>
             <RouterLink class="quiet-link" to="/onboarding">{{ home.planet.failed ? '重新读档' : '管理人格档案' }} →</RouterLink>
           </div>
           <p v-if="home.planet.current?.confirmedAt" class="panel-note">
@@ -55,9 +57,7 @@ function close() {
         </template>
         <template v-else>
           <div class="label-line">我的人格 <button type="button" class="quiet-link" @click="home.profile.type = ''">清除选择</button></div>
-          <div class="type-grid">
-            <button v-for="type in types" :key="type" type="button" :aria-pressed="home.profile.type===type" @click="home.profile.type=type">{{ type }}</button>
-          </div>
+          <MbtiPicker v-model="home.profile.type"/>
           <p class="panel-note">昵称和手动选择的人格仅保存在此浏览器中。</p>
         </template>
         <button class="home-action">保存资料</button>
@@ -72,11 +72,12 @@ function close() {
         <button class="home-action" :disabled="!home.score">保存心情</button>
       </form>
       <template v-else-if="home.panel === 'settings'">
+        <RouterLink class="outline-action" to="/profile/security" @click="close"><HomeIcon name="lock"/>账号安全与修改密码<HomeIcon name="right"/></RouterLink>
         <label class="label-line">首页展示示例内容<input v-model="home.data.showExamples" type="checkbox"/></label>
         <p class="panel-note">最近对话、同频推荐和广场内容用于预览。关闭后仅显示真实记录。</p>
         <p>本机数据</p>
-        <p class="panel-note">显示昵称和心情自评按账号保存在当前浏览器中。退出后仍会保留，请在个人设备上使用。</p>
-        <p v-if="home.account.role === 'USER'" class="panel-note">人格档案、问卷答案和进度保存在服务器上，仅本人可在应用内查看。</p>
+        <p class="panel-note">心情自评和显示偏好保存在当前浏览器中，退出后仍会保留。</p>
+        <p v-if="home.account.role === 'USER'" class="panel-note">已保存的个人资料、人格档案、问卷答案和进度随账号保存。</p>
         <button class="outline-action" @click="home.open('growth')">管理心情记录<HomeIcon name="right"/></button>
       </template>
       <template v-else-if="home.panel === 'growth'">
@@ -96,14 +97,14 @@ function close() {
         <button class="outline-action" @click="home.open('settings')">打开设置<HomeIcon name="right"/></button>
       </template>
       <template v-else-if="home.panel === 'discover'">
-        <div class="profile-line"><PlanetAvatar :kind="home.person.avatar"/><strong>{{ home.person.name }}</strong><span class="home-tag peach">{{ home.person.type }}</span></div>
+        <div class="profile-line"><PlanetAvatar :kind="home.person.avatar"/><strong>{{ home.person.name }}</strong><span class="home-tag" :data-mbti="mbtiGroup(home.person.type)">{{ mbtiLabel(home.person.type) }}</span></div>
         <p>{{ home.person.bio }}</p>
         <p class="panel-note">{{ home.person.likes.join('　·　') }}</p>
         <button class="outline-action" @click="home.next"><HomeIcon name="refresh"/>换一位</button>
       </template>
       <template v-else-if="home.panel === 'chat'">
         <button v-for="item in examples.chats" :key="item.id" class="profile-line" @click="home.open(item.id)">
-          <PlanetAvatar :kind="item.avatar"/><strong>{{ item.name }}</strong><span class="home-tag">{{ item.type }}</span><HomeIcon name="right"/>
+          <PlanetAvatar :kind="item.avatar"/><strong>{{ item.name }}</strong><span class="home-tag" :data-mbti="mbtiGroup(item.type)">{{ item.id === 'ai' ? 'AI · ' : '' }}{{ mbtiLabel(item.type) }}</span><HomeIcon name="right"/>
         </button>
       </template>
       <template v-else-if="home.panel === 'friend'">
@@ -123,7 +124,7 @@ function close() {
       <template v-else-if="home.panel === 'community'">
         <p class="label-line">人格日记</p>
         <article v-for="person in examples.suggestions" :key="person.name">
-          <div class="profile-line"><PlanetAvatar :kind="person.avatar"/><strong>{{ person.name }}</strong><span class="home-tag">{{ person.type }}</span></div>
+          <div class="profile-line"><PlanetAvatar :kind="person.avatar"/><strong>{{ person.name }}</strong><span class="home-tag" :data-mbti="mbtiGroup(person.type)">{{ mbtiLabel(person.type) }}</span></div>
           <p>{{ person.bio }}</p>
         </article>
       </template>

@@ -7,6 +7,7 @@ import type { SessionUser } from '@/types/auth'
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<SessionUser | null>(null)
   const registeredUsername = ref('')
+  const loginNotice = ref<{ username: string; message: string } | null>(null)
 
   async function restoreSession() {
     try {
@@ -24,9 +25,14 @@ export const useAuthStore = defineStore('auth', () => {
 
   async function signOut() {
     await api.logout()
+    clearSession()
+  }
+
+  function clearSession(message?: string) {
+    loginNotice.value = message ? { username: user.value?.username || '', message } : null
     useProfileStore().$reset()
     user.value = null
   }
 
-  return { user, registeredUsername, restoreSession, signIn, signOut }
+  return { user, registeredUsername, loginNotice, restoreSession, signIn, signOut, clearSession }
 })

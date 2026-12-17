@@ -2,6 +2,7 @@
 import { computed, nextTick, reactive, ref } from 'vue'
 import { register } from '@/api/auth'
 import { ApiError } from '@/api/http'
+import { passwordError } from './password'
 
 const emit = defineEmits<{
   registered: [username: string]
@@ -36,17 +37,7 @@ const errors = computed<Record<Field, string>>(() => ({
     : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) && form.email.trim().length <= 254
       ? ''
       : '请检查邮箱格式，例如 hello@example.com',
-  password: !form.password
-    ? '为你的星球设置一个密码吧'
-    : form.password.length < 8 || form.password.length > 32
-      ? '密码需要 8–32 位字符'
-      : /\s/.test(form.password)
-        ? '密码中不能包含空格或其他空白字符'
-        : !/[A-Za-z]/.test(form.password) || !/[0-9]/.test(form.password)
-          ? '密码需要同时包含字母和数字'
-          : new TextEncoder().encode(form.password).length > 72
-            ? '密码的 UTF-8 长度不能超过 72 字节'
-            : '',
+  password: form.password ? passwordError(form.password) : '为你的星球设置一个密码吧',
   confirmation: !form.confirmation
     ? '请再输入一次密码'
     : form.confirmation !== form.password

@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import HomeIcon from '@/components/home/HomeIcon.vue'
-import PlanetAvatar from '@/components/home/PlanetAvatar.vue'
+import AccountAvatar from '@/components/home/AccountAvatar.vue'
+import type { Avatar } from '@/api/personalInfo'
 import SidebarArt from '@/components/home/SidebarArt.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useAuthStore } from '@/stores/auth'
 import { navigation, type Panel } from '@/views/home/home'
 
-defineProps<{ nickname: string; dateLabel: string }>()
+defineProps<{ nickname: string; dateLabel: string; title: string; onPlanet: boolean; avatar?: Avatar }>()
 const emit = defineEmits<{ navigate: [target: Panel] }>()
 const { isDark, toggleTheme } = useTheme()
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 const menu = ref(false)
 const account = ref<HTMLDetailsElement>()
 const busy = ref(false)
@@ -66,14 +68,14 @@ async function signOut() {
         <button class="compact-only" aria-label="收起导航" @click="closeMenus"><HomeIcon name="close"/></button>
       </div>
       <nav aria-label="主导航" class="rail-items">
-        <button v-for="[target, label] in navigation" :key="target" :aria-current="target === 'home' ? 'page' : undefined"
+        <button v-for="[target, label] in navigation" :key="target" :aria-current="target === 'home' && route.name === 'home' ? 'page' : undefined"
           :title="label" @click="navigate(target)">
-          <HomeIcon :name="target"/><span>{{ label }}</span><HomeIcon v-if="target==='home'" name="sparkle"/>
+          <HomeIcon :name="target"/><span>{{ label }}</span><HomeIcon v-if="target==='home' && route.name === 'home'" name="sparkle"/>
         </button>
       </nav>
       <div class="rail-spacer"></div>
       <div class="rail-items rail-account">
-        <button title="我的星球" @click="navigate('profile')"><HomeIcon name="planet"/><span>我的星球</span></button>
+        <button title="我的星球" :aria-current="onPlanet ? 'page' : undefined" @click="navigate('profile')"><HomeIcon name="planet"/><span>我的星球</span><HomeIcon v-if="onPlanet" name="sparkle"/></button>
         <button title="隐私与设置" @click="navigate('settings')"><HomeIcon name="settings"/><span>隐私与设置</span></button>
       </div>
       <div class="rail-scene">
@@ -85,7 +87,7 @@ async function signOut() {
       <header class="home-bar">
         <div class="bar-title">
           <button class="compact-only" aria-label="展开导航" aria-controls="home-nav" :aria-expanded="menu" @click="menu = true"><HomeIcon name="menu"/></button>
-          <strong>首页</strong><span class="home-date"><HomeIcon name="calendar"/>{{ dateLabel }}</span>
+          <strong>{{ title }}</strong><span class="home-date"><HomeIcon name="calendar"/>{{ dateLabel }}</span>
         </div>
         <div class="bar-user">
           <button class="theme-toggle" type="button" role="switch" :aria-checked="isDark" aria-label="夜间模式" :title="isDark ? '切换到日间模式' : '切换到夜间模式'" @click="toggleTheme">
@@ -93,7 +95,7 @@ async function signOut() {
             <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
           </button>
           <details ref="account" class="user-menu" @focusout="leaveAccountMenu">
-            <summary aria-label="账号菜单"><PlanetAvatar kind="lilac"/><span>{{ nickname }}</span><HomeIcon name="down"/></summary>
+            <summary aria-label="账号菜单"><AccountAvatar :avatar="avatar"/><span>{{ nickname }}</span><HomeIcon name="down"/></summary>
             <div class="user-pop">
               <button @click="navigate('profile')"><HomeIcon name="planet"/>我的星球</button>
               <button @click="navigate('settings')"><HomeIcon name="settings"/>隐私与设置</button>
